@@ -1,0 +1,20 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.DS_Store
+dist/
+build/
+agent_history/
+*.gif
+
+cdk.out/
+infra/.venv/
+
+# Amazon DCV Web Client SDK（EULA 限制再分发，需自行下载，见 README）
+demo-ui/dcvjs/
+
+# Claude Code local settings
+.claude/

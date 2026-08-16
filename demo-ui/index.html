@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📺 AI Browser Agent - TV Demo</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, 'Inter', sans-serif;
+            background: #1a1a2e;
+            color: #e0e0e0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 24px;
+        }
+        h1 {
+            font-size: 24px;
+            color: #ff9900;
+            margin-bottom: 8px;
+        }
+        .subtitle { color: #888; font-size: 14px; margin-bottom: 24px; }
+
+        /* TV Frame */
+        .tv-frame {
+            width: 100%;
+            max-width: 900px;
+            background: #0d0d1a;
+            border: 3px solid #333;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        }
+        .tv-header {
+            background: #111;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #222;
+        }
+        .tv-header .status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+        }
+        .status-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: #555;
+        }
+        .status-dot.active { background: #4caf50; animation: pulse 1.5s infinite; }
+        .status-dot.running { background: #ff9900; animation: pulse 1s infinite; }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+        .tv-screen {
+            width: 100%;
+            height: 450px;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .tv-screen .placeholder {
+            text-align: center;
+            color: #444;
+        }
+        .tv-screen .placeholder .icon { font-size: 48px; margin-bottom: 12px; }
+        .tv-screen iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        /* DCV live view container (agentcore backend) */
+        #dcvContainer {
+            position: absolute;
+            inset: 0;
+            display: none;
+        }
+        #dcvContainer.visible { display: block; }
+        #dcv-display {
+            position: absolute;
+            top: 0; left: 0;
+            transform-origin: top left;
+        }
+
+        /* Remote control area */
+        .remote {
+            width: 100%;
+            max-width: 900px;
+            margin-top: 24px;
+            background: #16213e;
+            border-radius: 12px;
+            padding: 24px;
+        }
+        .input-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .input-row input {
+            flex: 1;
+            padding: 14px 18px;
+            border-radius: 8px;
+            border: 1px solid #333;
+            background: #0d0d1a;
+            color: #fff;
+            font-size: 16px;
+            outline: none;
+        }
+        .input-row input:focus { border-color: #ff9900; }
+        .input-row select {
+            padding: 14px 12px;
+            border-radius: 8px;
+            border: 1px solid #333;
+            background: #0d0d1a;
+            color: #ccc;
+            font-size: 14px;
+            outline: none;
+            cursor: pointer;
+        }
+        .input-row select:focus { border-color: #ff9900; }
+        .input-row button {
+            padding: 14px 28px;
+            border-radius: 8px;
+            border: none;
+            background: #ff9900;
+            color: #000;
+            font-weight: 700;
+            font-size: 15px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .input-row button:hover { background: #ffb340; }
+        .input-row button:disabled { background: #555; cursor: not-allowed; }
+
+        /* Quick actions */
+        .quick-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+        .quick-btn {
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: 1px solid #333;
+            background: transparent;
+            color: #aaa;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .quick-btn:hover { border-color: #ff9900; color: #ff9900; }
+
+        /* Result area */
+        .result-area {
+            background: #0d0d1a;
+            border-radius: 8px;
+            padding: 16px;
+            min-height: 80px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-size: 14px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+        .result-area .label { color: #ff9900; font-weight: 600; margin-bottom: 8px; }
+
+        /* Task list */
+        .task-list {
+            width: 100%;
+            max-width: 900px;
+            margin-top: 16px;
+        }
+        .task-item {
+            background: #16213e;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 13px;
+        }
+        .task-item .task-text { flex: 1; color: #ccc; margin-right: 12px; }
+        .badge {
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .badge.pending { background: #333; color: #888; }
+        .badge.running { background: rgba(255,153,0,0.2); color: #ff9900; }
+        .badge.completed { background: rgba(76,175,80,0.2); color: #4caf50; }
+        .badge.failed { background: rgba(244,67,54,0.2); color: #f44336; }
+    </style>
+</head>
+<body>
+    <h1>📺 AI Browser Agent — TV Demo</h1>
+    <p class="subtitle">模拟电视端：语音/遥控器指令 → 云端 AI 浏览器 → 画面回传</p>
+
+    <!-- TV Screen -->
+    <div class="tv-frame">
+        <div class="tv-header">
+            <span style="font-size:13px; color:#666;">Cloud Browser View</span>
+            <div class="status">
+                <div class="status-dot" id="statusDot"></div>
+                <span id="statusText">待机</span>
+            </div>
+        </div>
+        <div class="tv-screen" id="tvScreen">
+            <div class="placeholder" id="tvPlaceholder">
+                <div class="icon">🌐</div>
+                <p>等待指令...</p>
+                <p style="font-size:12px; margin-top:8px; color:#333;">发送任务后，浏览器画面将在此显示（agentcore 后端支持实时画面）</p>
+            </div>
+            <div id="dcvContainer"><div id="dcv-display"></div></div>
+        </div>
+    </div>
+
+    <!-- Remote Control -->
+    <div class="remote">
+        <div class="quick-actions">
+            <button class="quick-btn" onclick="setTask('打开 YouTube 搜索放松音乐')">🎵 放松音乐</button>
+            <button class="quick-btn" onclick="setTask('打开 news.ycombinator.com 总结前 5 条新闻')">📰 今日新闻</button>
+            <button class="quick-btn" onclick="setTask('打开 weather.com 查看北京天气')">🌤️ 天气预报</button>
+            <button class="quick-btn" onclick="setTask('打开 bilibili.com 找一部评分最高的纪录片')">🎬 纪录片</button>
+            <button class="quick-btn" onclick="setTask('搜索 iPhone 16 Pro 最新价格')">📱 比价</button>
+        </div>
+        <div class="input-row">
+            <select id="backendSelect" title="浏览器后端">
+                <option value="agentcore">☁️ AgentCore</option>
+                <option value="local">💻 Local</option>
+                <option value="browserless">🐳 Browserless</option>
+            </select>
+            <input type="text" id="taskInput" placeholder="输入指令，例如：帮我搜索今天的热门新闻..." 
+                   onkeydown="if(event.key==='Enter')submitTask()">
+            <button id="submitBtn" onclick="submitTask()">发送 ▸</button>
+        </div>
+        <div class="result-area" id="resultArea">
+            <div class="label">📋 结果</div>
+            <div id="resultText" style="color:#666;">等待任务执行...</div>
+        </div>
+    </div>
+
+    <!-- Task History -->
+    <div class="task-list" id="taskList"></div>
+
+    <script src="config.js"></script> <!-- CDK 部署时注入 window.APP_CONFIG.apiBase；本地运行可不存在 -->
+    <script src="dcvjs/dcv.js"></script>
+    <script>
+        // API 基地址：优先用部署时注入的配置（S3+CloudFront 前端 → API Gateway 跨域），
+        // 否则回退到同源（本地 FastAPI 模式）。
+        const API = (window.APP_CONFIG && window.APP_CONFIG.apiBase) || window.location.origin;
+        // Serverless 部署下 backend 由服务端固定为 agentcore（安全设计），隐藏选择器；
+        // 本地 FastAPI 模式（无 config.js 注入）才允许切换后端。
+        const IS_SERVERLESS = !!(window.APP_CONFIG && window.APP_CONFIG.apiBase);
+        if (IS_SERVERLESS) document.getElementById('backendSelect').style.display = 'none';
+        let currentTaskId = null;
+        let pollTimer = null;
+
+        // ── DCV Live View (agentcore backend) ─────────────────────
+        // Desired remote viewport; we also adapt to whatever the server sends.
+        const REMOTE_W = 1920, REMOTE_H = 1080;
+        let dcvConnection = null;
+        let dcvConnecting = false;
+        let scaleTimer = null;
+
+        function scaleDcvDisplay() {
+            const screen = document.getElementById('tvScreen');
+            const disp = document.getElementById('dcv-display');
+            const canvas = disp.querySelector('canvas');
+            // Use the actual streamed resolution when available
+            const rw = (canvas && canvas.width) || REMOTE_W;
+            const rh = (canvas && canvas.height) || REMOTE_H;
+            const cw = screen.clientWidth, ch = screen.clientHeight;
+            const scale = Math.min(cw / rw, ch / rh);
+            const offsetX = Math.max(0, (cw - rw * scale) / 2);
+            const offsetY = Math.max(0, (ch - rh * scale) / 2);
+            disp.style.width = rw + 'px';
+            disp.style.height = rh + 'px';
+            disp.style.transform = `scale(${scale})`;
+            disp.style.left = offsetX + 'px';
+            disp.style.top = offsetY + 'px';
+        }
+        window.addEventListener('resize', scaleDcvDisplay);
+
+        async function connectLiveView(taskId) {
+            if (dcvConnection || dcvConnecting || typeof dcv === 'undefined') return;
+            dcvConnecting = true;
+            try {
+                // Always fetch a FRESH presigned URL (they expire in ~5 min)
+                const resp = await fetch(`${API}/tasks/${taskId}/live-view`);
+                if (!resp.ok) return;   // session not up yet — retry on next poll
+                const { url: signedUrl } = await resp.json();
+
+                dcv.setLogLevel(dcv.LogLevel.WARN);
+                const searchParams = () => new URL(signedUrl).searchParams;
+
+                dcv.authenticate(signedUrl, {
+                    promptCredentials: () => {},
+                    httpExtraSearchParams: searchParams,
+                    error: (_a, err) => {
+                        console.warn('DCV auth error', err);
+                        dcvConnecting = false;
+                    },
+                    success: (_a, result) => {
+                        const { sessionId, authToken } = (result && result[0]) || {};
+                        dcv.connect({
+                            url: signedUrl,
+                            sessionId,
+                            authToken,
+                            divId: 'dcv-display',
+                            baseUrl: 'dcvjs',
+                            callbacks: {
+                                httpExtraSearchParams: searchParams,
+                                firstFrame: () => {
+                                    document.getElementById('tvPlaceholder').style.display = 'none';
+                                    document.getElementById('dcvContainer').classList.add('visible');
+                                    scaleDcvDisplay();
+                                },
+                                disconnect: () => disconnectLiveView(),
+                            },
+                        }).then(conn => {
+                            dcvConnection = conn;
+                            dcvConnecting = false;
+                            // Ask the server for a stable display layout, then
+                            // keep scaling in sync while streaming.
+                            try {
+                                conn.requestDisplayLayout && conn.requestDisplayLayout([{
+                                    name: 'Main Display',
+                                    rect: { x: 0, y: 0, width: REMOTE_W, height: REMOTE_H },
+                                    primary: true,
+                                }]);
+                            } catch (e) {}
+                            if (scaleTimer) clearInterval(scaleTimer);
+                            scaleTimer = setInterval(scaleDcvDisplay, 1000);
+                        }).catch(err => {
+                            console.warn('DCV connect failed', err);
+                            dcvConnecting = false;
+                        });
+                    },
+                });
+            } catch (e) {
+                console.warn('live view error', e);
+                dcvConnecting = false;
+            }
+        }
+
+        function disconnectLiveView() {
+            if (scaleTimer) { clearInterval(scaleTimer); scaleTimer = null; }
+            if (dcvConnection) {
+                try { dcvConnection.disconnect(); } catch (e) {}
+                dcvConnection = null;
+            }
+            dcvConnecting = false;
+            document.getElementById('dcv-display').innerHTML = '';
+            document.getElementById('dcvContainer').classList.remove('visible');
+            document.getElementById('tvPlaceholder').style.display = '';
+        }
+
+        // ── Task submission & polling ──────────────────────────────
+        function setTask(text) {
+            document.getElementById('taskInput').value = text;
+        }
+
+        async function submitTask() {
+            const input = document.getElementById('taskInput');
+            const task = input.value.trim();
+            if (!task) return;
+
+            const backend = document.getElementById('backendSelect').value;
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true;
+
+            disconnectLiveView();
+            setStatus('running', '执行中...');
+            document.getElementById('resultText').textContent = '正在执行任务...';
+
+            try {
+                const resp = await fetch(`${API}/tasks`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(IS_SERVERLESS
+                        ? { task, max_steps: 20 }
+                        : { task, max_steps: 20, backend })
+                });
+                const data = await resp.json();
+                currentTaskId = data.id;
+                input.value = '';
+                addTaskItem(data);
+                startPolling(data.id);
+            } catch (e) {
+                setStatus('', '连接失败');
+                document.getElementById('resultText').textContent = '❌ 无法连接 API: ' + e.message;
+            }
+            btn.disabled = false;
+        }
+
+        function startPolling(taskId) {
+            if (pollTimer) clearInterval(pollTimer);
+            pollTimer = setInterval(async () => {
+                try {
+                    const resp = await fetch(`${API}/tasks/${taskId}`);
+                    const data = await resp.json();
+                    updateTaskItem(data);
+
+                    // Attach live view once the AgentCore session is up
+                    if (data.status === 'running' && data.backend === 'agentcore' && data.session_id) {
+                        connectLiveView(taskId);
+                    }
+
+                    if (data.status === 'completed') {
+                        clearInterval(pollTimer);
+                        setStatus('active', '完成');
+                        document.getElementById('resultText').textContent = data.result || '(无结果)';
+                        disconnectLiveView();
+                    } else if (data.status === 'failed') {
+                        clearInterval(pollTimer);
+                        setStatus('', '失败');
+                        document.getElementById('resultText').textContent = '❌ ' + (data.error || '未知错误');
+                        disconnectLiveView();
+                    }
+                } catch (e) { /* ignore poll errors */ }
+            }, 2000);
+        }
+
+        function setStatus(type, text) {
+            const dot = document.getElementById('statusDot');
+            dot.className = 'status-dot' + (type ? ' ' + type : '');
+            document.getElementById('statusText').textContent = text;
+        }
+
+        function addTaskItem(task) {
+            const list = document.getElementById('taskList');
+            const div = document.createElement('div');
+            div.className = 'task-item';
+            div.id = 'task-' + task.id;
+            // 用 textContent 填充用户输入，避免 XSS
+            const text = document.createElement('span');
+            text.className = 'task-text';
+            text.textContent = task.task;
+            const badge = document.createElement('span');
+            badge.className = 'badge ' + task.status;
+            badge.textContent = task.status;
+            div.append(text, badge);
+            list.prepend(div);
+        }
+
+        function updateTaskItem(task) {
+            const el = document.getElementById('task-' + task.id);
+            if (el) {
+                el.querySelector('.badge').className = 'badge ' + task.status;
+                el.querySelector('.badge').textContent = task.status;
+            }
+        }
+    </script>
+</body>
+</html>

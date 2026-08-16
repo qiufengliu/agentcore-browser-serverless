@@ -1,0 +1,12 @@
+services:
+  browserless:
+    image: ghcr.io/browserless/chromium:latest
+    ports:
+      - "3000:3000"
+    environment:
+      # NOTE: dev-only token; use a strong secret and TLS in any shared environment
+      TOKEN: "local-dev-token"
+      CONCURRENT: "5"
+      QUEUED: "10"
+      TIMEOUT: "300000"
+    restart: unless-stopped

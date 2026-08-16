@@ -1,0 +1,37 @@
+# —— Runtime 镜像构建上下文排除项 ——
+# 镜像里只需要 requirements.txt + agentcore_runtime.py + src/
+
+# Secrets / local config
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# 与 Runtime 镜像无关的部分
+infra/
+lambdas/
+demo-ui/
+docs/
+examples/
+docker-compose.yml
+README.md
+
+# CDK / VCS / IDE
+cdk.out/
+.git/
+.gitignore
+.vscode/
+.idea/
+.DS_Store
+*.log

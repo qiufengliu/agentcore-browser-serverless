@@ -1,0 +1,9 @@
+{
+  "app": "python3 app.py",
+  "context": {
+    "bedrockModelId": "us.anthropic.claude-sonnet-5",
+    "allowedOrigins": ["*"],
+    "@aws-cdk/aws-s3:createDefaultLoggingPolicy": true,
+    "@aws-cdk/aws-iam:minimizePolicies": true
+  }
+}
