@@ -52,7 +52,7 @@ AI 浏览器智能体的 **Serverless 全托管**参考实现：以 [browser-use
 ### 前置条件
 
 - AWS 凭证已配置（`aws configure` / SSO），目标区域建议 `us-west-2`
-- Bedrock 已开通所用模型访问（默认 `us.amazon.nova-pro-v1:0`，可在 `infra/cdk.json` 改 `bedrockModelId`）
+- Bedrock 已开通所用模型访问（默认 `us.anthropic.claude-sonnet-5`，可在 `infra/cdk.json` 改 `bedrockModelId`）
 - Node.js ≥ 20（CDK CLI）、Python ≥ 3.11、**Docker 运行中**（构建 Runtime 镜像 + Lambda 依赖打包）
 - 账号首次使用 CDK 需 bootstrap：`cdk bootstrap aws://<account-id>/<region>`
 - **下载 Amazon DCV Web Client SDK**（Live View 实时画面依赖，因 EULA 限制本仓库不包含）：
